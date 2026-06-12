@@ -4,14 +4,21 @@
 
 package com.poeprog2;
 
+
 import java.util.Scanner;
 import java.util.Random;
+import java.io.FileReader;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import org.json.JSONArray;
+import org.json.JSONObject;
+
 
 /**
- * QuickChat - Messaging Application
- * Features: Random 10-digit Message ID, Auto-incrementing message number,
- *           Auto-generated uppercase Message Hash
+ * 
+ * @author Papu
  */
+
 public class PoePROG2 {
 
     static Scanner input = new Scanner(System.in);
@@ -28,6 +35,7 @@ public class PoePROG2 {
 
     public static void main(String[] args) {
 
+       
         // Step 1.1  login
         Scanner input = new Scanner(System.in);
         Login userlogin = new Login();
@@ -99,7 +107,10 @@ public class PoePROG2 {
 
         // Step 1.3  many messages the user wants to send
         System.out.print("How many messages do you want to send? ");
-        int maxMessages = Integer.parseInt(input.nextLine()); 
+        int maxMessages = Integer.parseInt(input.nextLine());
+        
+        loadStoredMessagesFromJSON(); 
+  
 
         // Step 2  menu
         boolean running = true;
@@ -107,7 +118,8 @@ public class PoePROG2 {
             System.out.println("\n--- Menu ---");
             System.out.println("1) Send Message");
             System.out.println("2) Show Recently Sent Messages");
-            System.out.println("3) Quit");
+            System.out.println("3) Stored Messages");
+             System.out.println("4) Quit");
             System.out.print("Choose an option: ");
 
             String choiceStr = input.nextLine().trim(); 
@@ -115,13 +127,14 @@ public class PoePROG2 {
             switch (choiceStr) {
                 case "1" -> sendMessage(maxMessages);
                 case "2" -> showSentMessages();
-                case "3" -> { running = false; System.out.println("Goodbye."); }
+                case "3" -> storedMessagesMenu();
+                case "4" -> { running = false; System.out.println("Goodbye."); }
                 default  -> System.out.println("Invalid option. Try again.");
             }
         }
     }
 
-
+    
     // sendMessage has recipient message, message ID  hash and  stores messages
    
     static void sendMessage(int maxMessages) {
@@ -181,12 +194,15 @@ public class PoePROG2 {
 
         switch (sendChoiceStr) {
             case "1" -> {
-                
-                messageIDs   [totalMessagesSent] = newMessageID;
-                recipients   [totalMessagesSent] = recipient;
-                messages     [totalMessagesSent] = message;
-                messageHashes[totalMessagesSent] = hash;
-                totalMessagesSent++;   
+                 
+                Message.storedSenders.add("Me");
+                Message.storedRecipients.add(recipient);
+                Message.storedMessages.add(message);
+                Message.messageHashes.add(hash);
+                Message.storedMessageIDs.add(newMessageID);
+                        
+                Message.totalMessagesSent++;
+                 
 
                 System.out.println("\nMessage successfully sent.");
                 System.out.println("--- Message Details ---");
@@ -194,14 +210,29 @@ public class PoePROG2 {
                 System.out.println("Message Hash : " + hash);
                 System.out.println("Recipient    : " + recipient);
                 System.out.println("Message      : " + message);
+                        // Show running total of sent messages
+
+                System.out.println("\nTotal messages sent : " + Message.totalMessagesSent);
             }
             case "2" -> System.out.println("Message disregarded.");
-            case "3" -> System.out.println("Message stored for later.");
+            case "3" ->{
+                Message.storedSenders.add("Me");
+                Message.storedRecipients.add(recipient);
+                Message.storedMessages.add(message);
+                Message.messageHashes.add(hash);
+                Message.storedMessageIDs.add(newMessageID);
+                        
+                       
+                
+                System.out.println("Message stored for later.");
+       
+                
+            
+            }
             default  -> System.out.println("Invalid option.");
         }
 
-        // Show running total of sent messages
-        System.out.println("\nTotal messages sent: " + totalMessagesSent);
+        
     }
 
    
@@ -221,4 +252,79 @@ public class PoePROG2 {
             System.out.println("  Message   : " + messages[i]);
         }
     }
+
+    //here part3 starts //
+     static void storedMessagesMenu(){
+         boolean back = false;
+         
+         while (!back){
+             System.out.println("\n___Stored Messages Menu___");
+             System.out.println("a) Display sender and recipient of all stored messages");
+             System.out.println("b) Display longest stored message ");
+             System.out.println("c) Search by Message ID");
+             System.out.println("d) Search by Recipient ");
+             System.out.println("e) Delete message by Hash");
+             System.out.println("f) Display full report");
+             System.out.println("x) Back to main menu ");
+             System.out.print("Choose: ");
+             String opt = input.nextLine().trim().toLowerCase();
+             
+             if (opt.equals("a")){
+                 System.out.println(StoredMessages.displaySenderAndRecipient()); 
+             }else if (opt.equals("b")){
+                 System.out.println(StoredMessages.displayLongestMessage());   
+             }else if (opt.equals("c")){
+                 System.out.print("Enter Message ID: ");
+                 String id = input.nextLine().trim();
+                 System.out.println(StoredMessages.searchByMessageID(id));
+             }else if (opt.equals("d")){
+                 System.out.print("Enter Recipient number: ");
+                 String rec = input.nextLine().trim();
+                 System.out.println(StoredMessages.searchByRecipient(rec));
+             }else if (opt.equals("e")){
+                 System.out.print("Enter Message Hash: ");
+                 String hash = input.nextLine().trim();
+                 System.out.println(StoredMessages.deleteByHash(hash));
+             }else if (opt.equals("f")){
+                 System.out.println(StoredMessages.displayFullReport());
+             }else if (opt.equals("x")){
+                 back = true;
+             }else{
+                 System.out.println("Invalid option.Please choose a, b, c, d, e, f or x.");
+             }
+         }
+    }
+ 
+    // here are stored messages from JOSN file into static arrays //
+    
+    static void loadStoredMessagesFromJSON(){
+         
+         try (FileReader reader = new FileReader("stored_messages.json")){
+             String content = Files.readString(Path.of("stored_messages.json"));
+             JSONArray jsonArray = new JSONArray(content);
+             
+             for (int i = 0 ; i < jsonArray .length(); i++){
+                 JSONObject jsonObj   = jsonArray.getJSONObject(i);
+                 String     sender    = jsonObj.optString("sender");
+                 String     recipient = jsonObj.optString("recipient");
+                 String     message   = jsonObj.optString("message");
+                 String     hash      = jsonObj.optString("hash");
+                 String     msgId      = jsonObj.optString("Id");
+                 
+                 Message.storedMessages.add(message);
+                 Message.storedMessages.add(sender);
+                 Message.storedMessages.add(recipient);
+                 Message.storedMessages.add(hash);
+                 Message.storedMessages.add(msgId);
+                 
+                 
+               
+             }
+             System.out.println("Stored messages loaded from file.");
+         }catch (Exception e){
+            System.out.println("No existing stored messages file . Starting fresh.");
+         }
+    
+    }
+
 }

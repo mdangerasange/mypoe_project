@@ -1,3 +1,4 @@
 com\poeprog2\PoePROG2.class
-com\poeprog2\Messange.class
 com\poeprog2\Login.class
+com\poeprog2\Message.class
+com\poeprog2\StoredMessages.class
